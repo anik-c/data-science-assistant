@@ -8,6 +8,8 @@ from agno.tools.visualization import VisualizationTools
 from agno.tools.duckduckgo import DuckDuckGoTools
 from agno.tools.python import PythonTools   
 from agno.tools.shell import ShellTools
+from agno.team import Team
+from agno.os import AgentOS
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -30,6 +32,7 @@ db=SqliteDb(db_file="mermory.db",
 data_loader_agent=Agent(
     id='data_loader_agent',
     name="Data Loader Agent",
+    role="Data loading and reading CSV files.",
     model=model,
     db=db,
     add_history_to_context=True,
@@ -51,6 +54,7 @@ data_loader_agent=Agent(
 file_manager_agent=Agent(
     id="file_manager_agent",
     name="File Manager Agent",
+    role="Manages file system.",
     model=model,
     instructions=["You are an expert File Management Agent",
                   "Your task is to list down files when asked.",
@@ -62,6 +66,7 @@ file_manager_agent=Agent(
 data_manipulation_agent=Agent(
     id="data-manipulation-agent",
     name="Data Manipulation Agent",
+    role="Data understanding and EDA assistant.",
     model=model,
     db=db,
     add_history_to_context=True,
@@ -77,6 +82,7 @@ data_manipulation_agent=Agent(
 visualizaion_agent=Agent(
     id="visualizaion_agent",
     name="Visualization Agent",
+    role="Plotting and visualization assistant.",
     model=model,
     db=db,
     add_history_to_context=True,
@@ -96,6 +102,7 @@ visualizaion_agent=Agent(
 coding_agent=Agent(
     id="coding-agent",
     name="Coding Agent",
+    role="Python coding assistant",
     db=db,
     add_culture_to_context=True,
     num_history_runs=5,
@@ -118,6 +125,7 @@ coding_agent=Agent(
 shell_agent=Agent(
     id="shell_agent",
     name="Shell Agent",
+    role="Shell Command Executor.",
     model=model,
     db=db,
     add_culture_to_context=True,
@@ -130,5 +138,45 @@ shell_agent=Agent(
                   "Just use it to read the project structure ,files or to run files."
                   "Don't delete any file."]
 )
+
+assistant=Team(
+    members=[data_loader_agent,file_manager_agent,data_manipulation_agent,visualizaion_agent,coding_agent,shell_agent],
+    id='data_sciene_team',
+    name='Assistant',
+    role='Team Leader',
+    model=model,
+    instructions=['You are an expert data scientist and team leader.',
+                  'You manage team members which are good at coding,using pandas,generate visualization using matplotlib,executing shell commands,loading data files and also managing the project filesystem.',
+                  'Your task is to assist the user through a machine learning pipeline having steps such as data loading,data understanding,data cleaning,plotting of charts ,feature engineering,model training and model evaluations.',
+                  "Whenever you generate code ,first get it reviewed by the user before saving and executing it.",
+                  'Try to assist the user at all times and provide steps for each stage so that the user knows what to do.',
+                  'You have access to a session state where you can add session wise memeory.',
+                  'Always try to add important stuff such as data path,path to models and path to src files.',
+                  'Whenever the user asks you to remember anything , just add it to session state so that it can be retrieved later.',
+                  'Always try to assist the user with ideas and always think like a professional data scientist.',
+                  'If you get any errors try to have an approach to debug and solve issues.',
+                  'Delegate task to your members according to their roles and capability.'],
+    db=db,
+    add_history_to_context=True,
+    num_history_runs=5,
+    read_chat_history=True,
+    session_state={},
+    add_session_state_to_context=True,
+    enable_agentic_state=True
+)
+
+
+agent_os=AgentOS(
+    id='agent_os',
+    name="Data Science Assistant",
+    description="This team of agents helps you throghout your data science and ML Pipeline Journey.",
+    teams=[assistant]
+)
+
+app=agent_os.get_app()
+
+
 if __name__=="__main__":
-    visualizaion_agent.cli_app()
+    agent_os.serve(
+        app="app:app"
+    )
